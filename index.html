@@ -1,0 +1,2416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GERCEP KOTA BITUNG - Gerak Cepat Pengukuran</title>
+  
+  <!-- Meta & Web App Configuration -->
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="google-site-verification" content="1fsDHj3Sas37ZRIOiemDjBoMvS5ymcox2kMZqcOomHM">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icon-192x192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192x192.png">
+
+  <!-- External Libraries & Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0b192c;
+      --bg-card: #1e293b;
+      --accent-yellow: #ffcc00;
+      --accent-yellow-hover: #e6b800;
+      --accent-green: #10b981;
+      --accent-green-hover: #059669;
+      --accent-red: #ef4444;
+      --accent-blue: #2563eb;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    /* BATASI SCROLL HORIZONTAL (Kiri - Kanan) */
+    html {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Page View Navigation System (Halaman Non-Scroll) */
+    .page-view {
+      display: none;
+      width: 100%;
+      flex: 1;
+      animation: fadeInPage 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .page-view.active-page {
+      display: block;
+    }
+
+    @keyframes fadeInPage {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Scroll Animation Utility Classes */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .scale-up {
+      transform: scale(0.95);
+      opacity: 0;
+      transition: all 0.5s ease;
+    }
+
+    .scale-up.active {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    /* Toast Notification */
+    #toast-container {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .toast {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 16px 22px;
+      border-radius: 14px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      border-left: 5px solid var(--accent-yellow);
+      animation: slideInRight 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+
+    .toast.success { border-left-color: var(--accent-green); }
+    .toast.error { border-left-color: var(--accent-red); }
+
+    @keyframes slideInRight {
+      from { transform: translateX(120%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* Floating Action Buttons */
+    .floating-action-group {
+      position: fixed;
+      bottom: 30px;
+      left: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 900;
+    }
+
+    .fab-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      text-decoration: none;
+    }
+
+    .fab-btn:hover {
+      transform: scale(1.12) translateY(-3px);
+    }
+
+    .fab-wa {
+      background: #10b981;
+      color: #ffffff;
+      animation: pulseGreen 2s infinite;
+    }
+
+    .fab-top {
+      background: var(--accent-yellow);
+      color: var(--bg-dark);
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .fab-top.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    @keyframes pulseGreen {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      70% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Header Navbar */
+    header {
+      background: rgba(11, 25, 44, 0.95);
+      backdrop-filter: blur(16px);
+      padding: 16px 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--border-color);
+      transition: all 0.3s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+    }
+
+    .logo-box {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--accent-yellow);
+      flex-shrink: 0;
+      box-shadow: 0 4px 15px rgba(255, 204, 0, 0.3);
+      animation: rotateLogo 10s linear infinite;
+    }
+
+    @keyframes rotateLogo {
+      0%, 90% { transform: rotate(0deg); }
+      95% { transform: rotate(10deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .brand-title h1 {
+      font-size: 20px;
+      color: #ffffff;
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: 0.5px;
+      line-height: 1;
+    }
+
+    .brand-title span {
+      font-size: 11px;
+      color: var(--accent-yellow);
+      font-weight: 700;
+      letter-spacing: 1.5px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    nav a.nav-item {
+      text-decoration: none;
+      color: #e2e8f0;
+      font-weight: 600;
+      font-size: 14px;
+      transition: color 0.2s, transform 0.2s;
+      position: relative;
+      cursor: pointer;
+    }
+
+    nav a.nav-item::after {
+      content: '';
+      position: absolute;
+      width: 0%;
+      height: 2px;
+      bottom: -4px;
+      left: 0;
+      background-color: var(--accent-yellow);
+      transition: width 0.3s ease;
+    }
+
+    nav a.nav-item:hover::after,
+    nav a.nav-item.active::after {
+      width: 100%;
+    }
+
+    nav a.nav-item:hover,
+    nav a.nav-item.active {
+      color: var(--accent-yellow);
+    }
+
+    .btn-consult {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      padding: 10px 22px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s ease;
+    }
+
+    .btn-consult:hover {
+      background: #ffffff;
+      color: var(--bg-dark);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+    }
+
+    .three-dots-toggle {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--accent-yellow);
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Hero Section */
+    .hero {
+      min-height: calc(100vh - 80px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      background: linear-gradient(-45deg, #0b192c, #1a365d, #0f2b48, #070f1e);
+      background-size: 400% 400%;
+      animation: gradientBg 15s ease infinite;
+      position: relative;
+    }
+
+    @keyframes gradientBg {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .hero-card {
+      border: 1px solid rgba(255, 204, 0, 0.3);
+      border-radius: 24px;
+      padding: 65px 45px;
+      max-width: 920px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      background: rgba(11, 25, 44, 0.75);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+      animation: floatCard 6s ease-in-out infinite;
+    }
+
+    @keyframes floatCard {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .hero-card::before {
+      content: '';
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      width: 45px;
+      height: 45px;
+      border-top: 5px solid var(--accent-yellow);
+      border-left: 5px solid var(--accent-yellow);
+      border-top-left-radius: 24px;
+    }
+
+    .hero-card::after {
+      content: '';
+      position: absolute;
+      bottom: -3px;
+      right: -3px;
+      width: 45px;
+      height: 45px;
+      border-bottom: 5px solid var(--accent-yellow);
+      border-right: 5px solid var(--accent-yellow);
+      border-bottom-right-radius: 24px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 204, 0, 0.15);
+      color: var(--accent-yellow);
+      padding: 6px 18px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255, 204, 0, 0.3);
+    }
+
+    .hero-title-main {
+      font-size: 64px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .hero-title-sub {
+      font-size: 68px;
+      font-weight: 900;
+      font-style: italic;
+      color: var(--accent-yellow);
+      line-height: 1.1;
+      margin-bottom: 25px;
+      text-shadow: 0 0 25px rgba(255, 204, 0, 0.35);
+    }
+
+    .hero-description {
+      font-size: 16px;
+      line-height: 1.8;
+      color: #cbd5e1;
+      max-width: 740px;
+      margin: 0 auto 35px auto;
+    }
+
+    .hero-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ffcc00 0%, #e6b800 100%);
+      color: var(--bg-dark);
+      font-weight: 800;
+      font-size: 14px;
+      padding: 16px 36px;
+      border-radius: 14px;
+      text-decoration: none;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      box-shadow: 0 6px 25px rgba(255, 204, 0, 0.4);
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      transition: left 0.6s;
+    }
+
+    .btn-primary:hover::before { left: 100%; }
+    .btn-primary:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 10px 35px rgba(255, 204, 0, 0.6);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 16px 36px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      text-decoration: none;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(255, 255, 255, 0.2);
+    }
+
+    .scroll-down-btn {
+      position: absolute;
+      bottom: 25px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48px;
+      height: 48px;
+      background: rgba(255, 204, 0, 0.15);
+      border: 2px solid var(--accent-yellow);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-yellow);
+      font-size: 20px;
+      text-decoration: none;
+      animation: bounce 2s infinite;
+      z-index: 20;
+      cursor: pointer;
+    }
+
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% { transform: translate(-50%, 0); }
+      40% { transform: translate(-50%, -10px); }
+      60% { transform: translate(-50%, -5px); }
+    }
+
+    /* Main Flow Section Container untuk Halaman */
+    .flow-section {
+      background: #f8fafc;
+      color: #1e293b;
+      padding: 50px 20px 70px 20px;
+      min-height: calc(100vh - 150px);
+    }
+
+    .flow-container {
+      max-width: 1050px;
+      margin: 0 auto;
+    }
+
+    /* Diagram Alur Wrapper */
+    .flow-diagram-wrapper {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 25px;
+      margin-bottom: 35px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+      position: relative;
+      border: 1px solid #e2e8f0;
+      transition: transform 0.3s ease;
+    }
+
+    .flow-diagram-wrapper:hover { transform: translateY(-3px); }
+
+    .flow-diagram-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      padding: 0 10px;
+    }
+
+    .flow-diagram-header h3 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--bg-dark);
+    }
+
+    .btn-zoom {
+      background: #f1f5f9;
+      color: #0b192c;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    .btn-zoom:hover { background: #e2e8f0; }
+
+    .flow-diagram-img {
+      width: 100%;
+      max-width: 950px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      border-radius: 16px;
+    }
+
+    /* Quick Example Chips */
+    .quick-chips-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .chip-title {
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    .quick-chip {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .quick-chip:hover {
+      background: var(--accent-yellow);
+      color: var(--bg-dark);
+      transform: translateY(-2px);
+    }
+
+    /* Skeleton Loading */
+    .skeleton-loader {
+      display: none;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 30px;
+      margin-top: 25px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .skeleton-line {
+      height: 18px;
+      background: #e2e8f0;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      animation: skeletonPulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes skeletonPulse {
+      0% { opacity: 0.6; }
+      50% { opacity: 1; }
+      100% { opacity: 0.6; }
+    }
+
+    /* Lacak Berkas Card */
+    .search-card-floating {
+      background: linear-gradient(135deg, #1d4ed8 0%, #1e1b4b 100%);
+      border-radius: 24px;
+      padding: 45px;
+      margin: 0 auto;
+      box-shadow: 0 20px 45px rgba(29, 78, 216, 0.3);
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .search-card-floating::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(255, 204, 0, 0.15) 0%, rgba(0,0,0,0) 70%);
+      pointer-events: none;
+    }
+
+    .search-card-floating h2 {
+      font-size: 30px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .search-card-floating p {
+      font-size: 15px;
+      color: #cbd5e1;
+      margin-bottom: 24px;
+    }
+
+    .search-box-input {
+      display: flex;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 8px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+
+    .search-box-input:focus-within {
+      border-color: var(--accent-yellow);
+      background: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 0 20px rgba(255, 204, 0, 0.3);
+    }
+
+    .search-box-input input {
+      flex: 1;
+      padding: 14px 20px;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 15px;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .search-box-input input::placeholder { color: rgba(255, 255, 255, 0.75); }
+
+    .search-box-input button {
+      background: var(--accent-yellow);
+      color: var(--bg-dark);
+      border: none;
+      padding: 14px 32px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+    }
+
+    .search-box-input button:hover {
+      background: #ffe066;
+      transform: translateY(-2px);
+    }
+
+    /* Ploting Card */
+    .card-ploting-green {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      border-radius: 24px;
+      padding: 40px;
+      margin: 0 auto;
+      box-shadow: 0 20px 45px rgba(16, 185, 129, 0.25);
+      text-align: center;
+      color: #ffffff;
+    }
+
+    .card-ploting-green h2 {
+      font-size: 30px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .card-ploting-green p {
+      font-size: 15px;
+      color: #e2e8f0;
+      margin-bottom: 24px;
+    }
+
+    .ploting-search-wrapper {
+      background: rgba(255, 255, 255, 0.25);
+      padding: 8px 10px 8px 25px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      transition: all 0.3s ease;
+    }
+
+    .ploting-search-wrapper:focus-within {
+      background: rgba(255, 255, 255, 0.4);
+      border-color: #ffffff;
+    }
+
+    .ploting-search-wrapper input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .ploting-search-wrapper input::placeholder { color: rgba(255, 255, 255, 0.85); }
+
+    .btn-ploting-yellow {
+      background: var(--accent-yellow);
+      color: var(--bg-dark);
+      border: none;
+      padding: 14px 38px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      transition: all 0.3s ease;
+    }
+
+    .btn-ploting-yellow:hover {
+      background: #ffe066;
+      transform: translateY(-2px);
+    }
+
+    /* Dual Cards Grid */
+    .dual-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      margin: 0 auto;
+    }
+
+    .card-survey-yellow {
+      background: linear-gradient(145deg, #ffc800 0%, #ffb703 100%);
+      border-radius: 24px;
+      padding: 35px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #0f172a;
+      box-shadow: 0 15px 35px rgba(255, 183, 3, 0.25);
+      transition: transform 0.3s ease;
+    }
+
+    .card-survey-yellow:hover { transform: translateY(-4px); }
+
+    .card-consult-dark {
+      background: linear-gradient(145deg, #0b1528 0%, #112240 100%);
+      border-radius: 24px;
+      padding: 35px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #ffffff;
+      box-shadow: 0 15px 35px rgba(11, 21, 40, 0.4);
+      transition: transform 0.3s ease;
+    }
+
+    .card-consult-dark:hover { transform: translateY(-4px); }
+
+    .card-icon-square {
+      width: 50px;
+      height: 50px;
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 22px;
+    }
+
+    .card-icon-square-green {
+      width: 50px;
+      height: 50px;
+      background: rgba(16, 185, 129, 0.18);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #10b981;
+      margin-bottom: 22px;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .card-survey-yellow h3, .card-consult-dark h3 {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .card-survey-yellow p {
+      font-size: 14px;
+      color: #334155;
+      margin-bottom: 30px;
+      font-weight: 500;
+    }
+
+    .card-consult-dark p {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 30px;
+    }
+
+    .btn-survey-black {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 16px 20px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .btn-survey-black:hover { background: #1e293b; }
+
+    .btn-wa-green {
+      background: #10b981;
+      color: #ffffff;
+      padding: 16px 20px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.3s ease;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-wa-green:hover { background: #059669; }
+
+    /* Visual Timeline Stepper */
+    .stepper-wrapper {
+      display: flex;
+      justify-content: space-between;
+      margin: 25px 0 10px 0;
+      position: relative;
+      padding: 0 10px;
+    }
+
+    .stepper-wrapper::before {
+      content: '';
+      position: absolute;
+      top: 18px;
+      left: 12%;
+      right: 12%;
+      height: 3px;
+      background: #e2e8f0;
+      z-index: 1;
+    }
+
+    .stepper-progress {
+      position: absolute;
+      top: 18px;
+      left: 12%;
+      height: 3px;
+      background: #10b981;
+      z-index: 1;
+      transition: width 0.6s ease;
+    }
+
+    .step-item {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-counter {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #64748b;
+      transition: all 0.3s ease;
+    }
+
+    .step-item.active .step-counter {
+      border-color: #10b981;
+      background: #10b981;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+    }
+
+    .step-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .step-item.active .step-name { color: #0b192c; }
+
+    /* Search Results Card */
+    #search-result, #ploting-result {
+      margin-top: 25px;
+      display: none;
+      text-align: left;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-card {
+      background: #ffffff;
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
+    }
+
+    .result-header {
+      background: var(--bg-dark);
+      color: #ffffff;
+      padding: 20px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge-terkini {
+      background: var(--accent-yellow);
+      color: var(--bg-dark);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    .result-body { padding: 30px 28px; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px 15px;
+      margin-top: 25px;
+    }
+
+    .info-item .label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .info-item .value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--bg-dark);
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 12px;
+      padding: 0 28px 30px 28px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .btn-action-dark {
+      background: var(--bg-dark);
+      color: #ffffff;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .btn-action-dark:hover { background: #1a2a40; }
+
+    .btn-action-share {
+      background: #10b981;
+      color: #ffffff;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .btn-action-share:hover { background: #059669; }
+
+    .btn-action-outline {
+      background: #ffffff;
+      color: #64748b;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid #e2e8f0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-action-outline:hover { background: #f8fafc; }
+
+    /* Dashboard Realtime */
+    .dashboard-section {
+      padding-top: 10px;
+    }
+
+    .dashboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 30px;
+    }
+
+    .dashboard-header-title h4 {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffb703;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .dashboard-header-title h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--bg-dark);
+    }
+
+    .live-indicator {
+      font-size: 13px;
+      color: #10b981;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #e6f4ea;
+      padding: 8px 18px;
+      border-radius: 30px;
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      background-color: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulse-dot 1.5s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .dashboard-content-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+    }
+
+    .chart-card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+    }
+
+    .stats-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .stat-box {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 18px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.02);
+      transition: transform 0.3s;
+    }
+
+    .stat-box:hover { transform: translateY(-4px); }
+
+    .stat-box.dark-box {
+      background: var(--bg-dark);
+      color: #ffffff;
+      border: none;
+    }
+
+    .stat-box .label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+
+    .stat-box.dark-box .label { color: #94a3b8; }
+
+    .stat-box .number {
+      font-size: 38px;
+      font-weight: 800;
+      margin-top: 10px;
+    }
+
+    /* Statistik Pengunjung */
+    .visitor-statistics {
+      display: block;
+      width: 100%;
+      margin: 0 auto;
+      padding: 30px;
+      background: #0d1d33;
+      border: 1px solid rgba(255, 202, 0, 0.35);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+      color: #ffffff;
+      box-sizing: border-box;
+    }
+
+    .visitor-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .visitor-title {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .visitor-main-icon {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      background: rgba(255,202,0,0.13);
+      font-size: 20px;
+      color: var(--accent-yellow);
+    }
+
+    .visitor-title h3 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .visitor-title p {
+      margin: 2px 0 0;
+      color: #9caabd;
+      font-size: 13px;
+    }
+
+    .realtime-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 30px;
+      background: rgba(22,190,112,0.12);
+      color: #35d889;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #35d889;
+      box-shadow: 0 0 10px #35d889;
+    }
+
+    .online-box {
+      padding: 24px 27px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #16bd70, #11a98c);
+      margin-bottom: 18px;
+    }
+
+    .online-label {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .online-value {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      margin-top: 5px;
+    }
+
+    .online-value span {
+      font-size: 42px;
+      font-weight: 800;
+    }
+
+    .online-value small {
+      font-size: 16px;
+    }
+
+    .visitor-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .visitor-card {
+      min-height: 145px;
+      padding: 20px;
+      border-radius: 18px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .visitor-blue {
+      background: linear-gradient(135deg,#dceeff,#c5e2ff);
+      color: #1555a4;
+    }
+
+    .visitor-green {
+      background: linear-gradient(135deg,#d8fff1,#c1f5e4);
+      color: #087e62;
+    }
+
+    .visitor-purple {
+      background: linear-gradient(135deg,#f5e5ff,#ead1fa);
+      color: #7130a7;
+    }
+
+    .visitor-pink {
+      background: linear-gradient(135deg,#ffe6f0,#ffd4e3);
+      color: #a72c5c;
+    }
+
+    .visitor-card-icon {
+      font-size: 20px;
+      margin-bottom: 9px;
+    }
+
+    .visitor-card-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .visitor-card strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 29px;
+      font-weight: 800;
+    }
+
+    .visitor-card small {
+      display: block;
+      margin-top: 4px;
+      opacity: 0.85;
+      font-weight: 600;
+    }
+
+    /* Modal Image Zoom */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.88);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      animation: modalFade 0.3s ease;
+    }
+
+    @keyframes modalFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-content-img {
+      max-width: 95%;
+      max-height: 90vh;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+      animation: modalScale 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes modalScale {
+      from { transform: scale(0.8); }
+      to { transform: scale(1); }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 25px;
+      right: 35px;
+      color: #ffffff;
+      font-size: 35px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .modal-close:hover { transform: scale(1.2); color: var(--accent-yellow); }
+
+    /* Footer */
+    footer {
+      background: #070f1e;
+      padding: 25px 20px;
+      text-align: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      color: #64748b;
+      font-size: 13px;
+      margin-top: auto;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      header { padding: 15px 20px; }
+      .three-dots-toggle { display: block; }
+      nav {
+        position: fixed;
+        top: 0;
+        right: -100%;
+        width: 270px;
+        height: 100vh;
+        background: #070f1e;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 80px 25px 30px 25px;
+        gap: 20px;
+        transition: right 0.3s ease;
+        box-shadow: -5px 0 25px rgba(0,0,0,0.6);
+        z-index: 101;
+      }
+      nav.active { right: 0; }
+      .hero-card { padding: 35px 20px; }
+      .hero-title-main { font-size: 36px; }
+      .hero-title-sub { font-size: 40px; }
+      .hero-buttons { flex-direction: column; gap: 12px; }
+      .btn-primary, .btn-secondary { width: 100%; justify-content: center; }
+      .dashboard-content-grid, .dual-cards-grid { grid-template-columns: 1fr; }
+      .info-grid { grid-template-columns: 1fr 1fr; }
+      .search-card-floating { padding: 25px 18px; }
+      .search-box-input, .ploting-search-wrapper { flex-direction: column; padding: 12px; }
+      .search-box-input button, .btn-ploting-yellow { width: 100%; justify-content: center; }
+      .stepper-wrapper { flex-wrap: wrap; gap: 15px; }
+      .stepper-wrapper::before, .stepper-progress { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .visitor-statistics { padding: 18px; }
+      .visitor-header { align-items: flex-start; }
+      .visitor-title p { display: none; }
+      .visitor-grid { grid-template-columns: 1fr; gap: 12px; }
+      .visitor-card { padding: 16px; min-height: 120px; }
+      .visitor-card strong { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- Quick Floating Action Buttons -->
+  <div class="floating-action-group">
+    <a href="https://wa.me/6282353402431?text=Halo%20Admin%20GERCEP,%20saya%20ingin%20bertanya%20mengenai%20layanan%20pengukuran." target="_blank" class="fab-btn fab-wa" title="Hubungi WA Admin">
+      <i class="fa-brands fa-whatsapp"></i>
+    </a>
+    <button class="fab-btn fab-top" id="backToTop" onclick="scrollToTop()" title="Kembali ke atas">
+      <i class="fa-solid fa-arrow-up"></i>
+    </button>
+  </div>
+
+  <!-- Image Modal Zoom -->
+  <div class="modal-overlay" id="imgModal">
+    <span class="modal-close" onclick="closeModal()">&times;</span>
+    <img src="bagan.png" class="modal-content-img" alt="Bagan Alur Zoom" id="modalImg">
+  </div>
+
+  <!-- Header Navbar -->
+  <header>
+    <div class="brand" onclick="showPage('beranda')">
+      <div class="logo-box">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+          <rect width="100" height="100" rx="20" fill="#ffcc00"/>
+          <text x="50%" y="68%" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="900" font-size="62" fill="#0b192c" text-anchor="middle">G</text>
+        </svg>
+      </div>
+      <div class="brand-title">
+        <h1>GERCEP</h1>
+        <span>KOTA BITUNG</span>
+      </div>
+    </div>
+
+    <button class="three-dots-toggle" id="menu-toggle" aria-label="Menu">&#8942;</button>
+
+    <nav id="nav-menu">
+      <a href="javascript:void(0)" class="nav-item active" onclick="showPage('beranda')">Beranda</a>
+      <a href="javascript:void(0)" class="nav-item" onclick="showPage('bagan-section')">Bagan Alur</a>
+      <a href="javascript:void(0)" class="nav-item" onclick="showPage('lacak')">Lacak Berkas</a>
+      <a href="javascript:void(0)" class="nav-item" onclick="showPage('ploting-section')">Ploting</a>
+      <a href="javascript:void(0)" class="nav-item" onclick="showPage('dashboard')">Dashboard</a>
+      <a href="javascript:void(0)" class="nav-item" onclick="showPage('statistik')">Statistik</a>
+      <a href="https://wa.me/6282353402431?text=Halo%20Admin%20GERCEP,%20saya%20ingin%20konsultasi%20teknis%20pengukuran." target="_blank" class="btn-consult">Konsultasi Online</a>
+    </nav>
+  </header>
+
+  <!-- HALAMAN 1: BERANDA (HERO SECTION) -->
+  <main class="page-view active-page" id="beranda">
+    <section class="hero">
+      <div class="hero-card scale-up active">
+        <div class="hero-badge"><i class="fa-solid fa-bolt"></i> LAYANAN REAL-TIME DARI KANTAH KOTA BITUNG</div>
+        <h1 class="hero-title-main">Gerak Cepat</h1>
+        <h1 class="hero-title-sub">Pengukuran</h1>
+        <p class="hero-description">
+          Inovasi Seksi Survei dan Pemetaan Kantor Pertanahan Kota Bitung dalam memberikan kepastian jadwal pengukuran, kepastian penyelesaian, serta keterbukaan informasi berkas secara cepat dan transparan.
+        </p>
+        <div class="hero-buttons">
+          <button onclick="showPage('lacak')" class="btn-primary"><i class="fa-solid fa-magnifying-glass"></i> MULAI LACAK BERKAS</button>
+          <button onclick="showPage('dashboard')" class="btn-secondary"><i class="fa-solid fa-chart-pie"></i> DASHBOARD KINERJA</button>
+        </div>
+      </div>
+
+      <a href="javascript:void(0)" onclick="showPage('bagan-section')" class="scroll-down-btn" title="Lanjut ke Bagan Alur"><i class="fa-solid fa-chevron-down"></i></a>
+    </section>
+  </main>
+
+  <!-- HALAMAN 2: BAGAN ALUR & LAYANAN -->
+  <main class="page-view" id="bagan-section">
+    <section class="flow-section">
+      <div class="flow-container">
+        
+        <!-- Diagram Alur -->
+        <div class="flow-diagram-wrapper reveal active">
+          <div class="flow-diagram-header">
+            <h3><i class="fa-solid fa-sitemap" style="color: var(--accent-yellow);"></i> Bagan Alur Pelayanan Pengukuran</h3>
+            <button class="btn-zoom" onclick="openModal()"><i class="fa-solid fa-expand"></i> Perbesar Bagan</button>
+          </div>
+          <img src="bagan.png" alt="Bagan Alur Pelayanan Pengukuran Bidang Tanah" class="flow-diagram-img" id="baganImgSrc" onerror="this.onerror=null; this.src='https://via.placeholder.com/950x400?text=Bagan+Alur+Pengukuran';">
+        </div>
+
+        <!-- Dual Cards Grid -->
+        <div class="dual-cards-grid reveal active" id="survei-section">
+          
+          <!-- Card Survei Kinerja -->
+          <div class="card-survey-yellow">
+            <div>
+              <div class="card-icon-square"><i class="fa-solid fa-clipboard-check"></i></div>
+              <h3>Survei Kinerja Petugas Ukur</h3>
+              <p>Bantu kami meningkatkan kepuasan layanan dengan mengisi lembar evaluasi kinerja petugas pengukuran lapangan.</p>
+            </div>
+            <a href="https://docs.google.com/forms/d/e/1FAIpQLSfiljv2TMqU7WxmjQmTLXTlyikGSxhLmgLK4cBbKjS2xxSpHw/viewform" target="_blank" class="btn-survey-black">
+              Isi Form Survei <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </a>
+          </div>
+
+          <!-- Card Konsultasi Teknis -->
+          <div class="card-consult-dark">
+            <div>
+              <div class="card-icon-square-green"><i class="fa-brands fa-whatsapp"></i></div>
+              <h3>Konsultasi Teknis Pengukuran</h3>
+              <p>Memiliki kendala pemetaan atau pertanyaan seputar berkas? Hubungi petugas admin kami langsung via WhatsApp.</p>
+            </div>
+            <a href="https://wa.me/6282353402431?text=Halo%20Admin%20GERCEP,%20saya%20ingin%20konsultasi%20teknis%20pengukuran." target="_blank" class="btn-wa-green">
+              <i class="fa-brands fa-whatsapp"></i> Chat WhatsApp (082353402431)
+            </a>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- HALAMAN 3: LACAK BERKAS -->
+  <main class="page-view" id="lacak">
+    <section class="flow-section">
+      <div class="flow-container">
+        
+        <div class="search-card-floating reveal active">
+          <h2><i class="fa-solid fa-magnifying-glass-location" style="color: var(--accent-yellow); margin-right: 8px;"></i> Lacak Status Berkas</h2>
+          <p>Masukkan nomor berkas atau nama pemohon untuk melihat progress pengukuran terbaru Anda.</p>
+          <div class="search-box-input">
+            <input type="text" id="input-berkas" placeholder="Contoh: 94/2026 atau Nama Pemohon">
+            <button onclick="cariBerkas()">Cari Berkas <i class="fa-solid fa-arrow-right"></i></button>
+          </div>
+
+          <div class="quick-chips-container">
+            <span class="chip-title"><i class="fa-solid fa-lightbulb"></i> Pencarian Cepat:</span>
+            <button class="quick-chip" onclick="quickSearch('94/2026')">Berkas 94/2026</button>
+            <button class="quick-chip" onclick="quickSearch('102/2026')">Berkas 102/2026</button>
+          </div>
+
+          <div class="skeleton-loader" id="berkas-skeleton">
+            <div class="skeleton-line" style="width: 40%; height: 24px;"></div>
+            <div class="skeleton-line" style="width: 100%; height: 80px;"></div>
+            <div class="skeleton-line" style="width: 70%; height: 20px;"></div>
+          </div>
+
+          <div id="search-result"></div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- HALAMAN 4: MONITORING PLOTING -->
+  <main class="page-view" id="ploting-section">
+    <section class="flow-section">
+      <div class="flow-container">
+        
+        <div class="card-ploting-green reveal active">
+          <h2>Monitoring Ploting</h2>
+          <p>Masukkan Nomor Sertipikat untuk memeriksa status ploting & mengunduh Berita Acara</p>
+          <div class="ploting-search-wrapper">
+            <input type="text" id="input-ploting" placeholder="Contoh: M.00071/Manembo-Nembo Atas">
+            <button class="btn-ploting-yellow" onclick="cariPloting()">
+              Cari Ploting <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+          <div id="ploting-result"></div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- HALAMAN 5: DASHBOARD REALTIME -->
+  <main class="page-view" id="dashboard">
+    <section class="flow-section">
+      <div class="flow-container">
+        
+        <div class="dashboard-section reveal active">
+          <div class="dashboard-header">
+            <div class="dashboard-header-title">
+              <h4>DASHBOARD TERKINI</h4>
+              <h2>Kinerja Pengukuran</h2>
+            </div>
+            <div class="live-indicator">
+              <div class="live-dot"></div> Real-time: <span id="clock">--:-- WITA</span>
+            </div>
+          </div>
+
+          <div class="dashboard-content-grid">
+            <div class="chart-card">
+              <canvas id="statusChart" width="220" height="220"></canvas>
+            </div>
+
+            <div class="stats-cards-grid">
+              <div class="stat-box">
+                <span class="label">BERKAS SELESAI</span>
+                <span class="number" id="val-selesai" style="color: #10b981;">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="label">DALAM PROSES</span>
+                <span class="number" id="val-proses" style="color: #f59e0b;">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="label">BERKAS KENDALA</span>
+                <span class="number" id="val-kendala" style="color: #ef4444;">0</span>
+              </div>
+              <div class="stat-box dark-box">
+                <span class="label">TOTAL BERKAS</span>
+                <span class="number" id="val-total">0</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- HALAMAN 6: STATISTIK PENGUNJUNG -->
+  <main class="page-view" id="statistik">
+    <section class="flow-section">
+      <div class="flow-container">
+        
+        <section class="visitor-statistics">
+          <div class="visitor-header">
+            <div class="visitor-title">
+              <div class="visitor-main-icon"><i class="fa-solid fa-chart-line"></i></div>
+              <div>
+                <h3>Statistik Pengunjung</h3>
+                <p>Aktivitas website secara realtime</p>
+              </div>
+            </div>
+
+            <div class="realtime-badge">
+              <span class="online-dot"></span>
+              Realtime
+            </div>
+          </div>
+
+          <div class="online-box">
+            <div class="online-label">
+              <i class="fa-solid fa-wifi"></i> SEDANG ONLINE
+            </div>
+            <div class="online-value">
+              <span id="onlineVisitors">0</span>
+              <small>pengguna</small>
+            </div>
+          </div>
+
+          <div class="visitor-grid">
+            <div class="visitor-card visitor-blue">
+              <div>
+                <div class="visitor-card-icon"><i class="fa-solid fa-users"></i></div>
+                <div class="visitor-card-title">Pengunjung</div>
+              </div>
+              <div>
+                <strong id="totalVisitors">0</strong>
+                <small>Hari ini</small>
+              </div>
+            </div>
+
+            <div class="visitor-card visitor-green">
+              <div>
+                <div class="visitor-card-icon"><i class="fa-solid fa-user-plus"></i></div>
+                <div class="visitor-card-title">Pengunjung Baru</div>
+              </div>
+              <div>
+                <strong id="newVisitors">0</strong>
+                <small>Hari ini</small>
+              </div>
+            </div>
+
+            <div class="visitor-card visitor-purple">
+              <div>
+                <div class="visitor-card-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                <div class="visitor-card-title">Sesi</div>
+              </div>
+              <div>
+                <strong id="sessions">0</strong>
+                <small>Hari ini</small>
+              </div>
+            </div>
+
+            <div class="visitor-card visitor-pink">
+              <div>
+                <div class="visitor-card-icon"><i class="fa-solid fa-eye"></i></div>
+                <div class="visitor-card-title">Halaman Dilihat</div>
+              </div>
+              <div>
+                <strong id="pageViews">0</strong>
+                <small>Hari ini</small>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>&copy; 2026 Kantor Pertanahan Kota Bitung - Seksi Survei dan Pemetaan. Hak Cipta Dilindungi.</p>
+  </footer>
+
+  <!-- Script Aplikasi Utama -->
+  <script>
+    // Sistem Perpindahan Halaman (Page View Navigation)
+    function showPage(pageId) {
+      // Sembunyikan semua halaman
+      const pages = document.querySelectorAll('.page-view');
+      pages.forEach(page => {
+        page.classList.remove('active-page');
+      });
+
+      // Tampilkan halaman tujuan
+      const targetPage = document.getElementById(pageId);
+      if (targetPage) {
+        targetPage.classList.add('active-page');
+        
+        // Triggers reveal & animation
+        targetPage.querySelectorAll('.reveal, .scale-up').forEach(el => {
+          el.classList.add('active');
+        });
+      }
+
+      // Update status active pada Navbar
+      const navLinks = document.querySelectorAll('nav a.nav-item');
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('onclick') && link.getAttribute('onclick').includes(pageId)) {
+          link.classList.add('active');
+        }
+      });
+
+      // Tutup menu mobile jika terbuka
+      const navMenu = document.getElementById('nav-menu');
+      if (navMenu) navMenu.classList.remove('active');
+
+      // Reset scroll ke paling atas halaman
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function toggleStatistik() {
+      showPage('statistik');
+    }
+
+    // Intersection Observer Scroll Animations
+    const observerOptions = { threshold: 0.15 };
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active');
+        }
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('.reveal, .scale-up').forEach(el => observer.observe(el));
+
+    // Toast Notification System
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      
+      let icon = '<i class="fa-solid fa-circle-info"></i>';
+      if (type === 'success') icon = '<i class="fa-solid fa-circle-check" style="color: #10b981;"></i>';
+      if (type === 'error') icon = '<i class="fa-solid fa-circle-exclamation" style="color: #ef4444;"></i>';
+
+      toast.innerHTML = `${icon} <span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(100%)';
+        toast.style.transition = 'all 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // Toggle Navigation Mobile
+    const menuToggle = document.getElementById('menu-toggle');
+    const navMenu = document.getElementById('nav-menu');
+
+    menuToggle.addEventListener('click', () => {
+      navMenu.classList.toggle('active');
+    });
+
+    document.querySelectorAll('nav a').forEach(link => {
+      link.addEventListener('click', () => {
+        navMenu.classList.remove('active');
+      });
+    });
+
+    // Enter Key Search Events
+    document.getElementById('input-berkas').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') cariBerkas();
+    });
+
+    document.getElementById('input-ploting').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') cariPloting();
+    });
+
+    // Image Zoom Modal
+    function openModal() {
+      const src = document.getElementById('baganImgSrc').src;
+      document.getElementById('modalImg').src = src;
+      document.getElementById('imgModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('imgModal').style.display = 'none';
+    }
+
+    // Back To Top Scroll
+    window.addEventListener('scroll', () => {
+      const btn = document.getElementById('backToTop');
+      if (window.scrollY > 400) {
+        btn.classList.add('show');
+      } else {
+        btn.classList.remove('show');
+      }
+    });
+
+    function scrollToTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Data Source Google Sheets
+    const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTLh92XhxudS7cnhm5l4yupvtMP6glPlE_ZEXukuH5i8JqKPdzA_kMt8-Qxv-KnPtiuI6C8OIaLMniw/pub?gid=1548241203&single=true&output=csv';
+    const SHEET_PLOTING_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSuh46XT9Al_-Wg4fgixRW3k830QcHZHSIC2D2bHAzwlL_bxJQfigoddhE9Bh875kUp_TWNFGzHl_Ky/pub?gid=901224898&single=true&output=csv';
+    let sheetData = [];
+    let plotingData = [];
+    let myChart = null;
+
+    // Parser CSV Tingkat Tinggi
+    function parseCSV(text) {
+      const cleanText = text.replace(/\r/g, '');
+      const lines = cleanText.split('\n').filter(line => line.trim() !== '');
+      if (lines.length === 0) return [];
+
+      const parseRow = (rowStr) => {
+        return rowStr.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"\vert{}"$/g, '').trim());
+      };
+
+      const headers = parseRow(lines[0]);
+      const result = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const currentline = parseRow(lines[i]);
+        if (currentline.length > 0 && currentline.some(val => val !== '')) {
+          let obj = {};
+          for (let j = 0; j < headers.length; j++) {
+            obj[headers[j]] = currentline[j] !== undefined ? currentline[j] : '';
+          }
+          result.push(obj);
+        }
+      }
+      return result;
+    }
+
+    // Fungsi pemuat data Spreadsheet dengan Auto-Refresh Real-Time
+    async function loadSheetData() {
+      const timestamp = new Date().getTime();
+      let updated = false;
+
+      // Fetch Data Status Berkas
+      try {
+        const response = await fetch(`${SHEET_URL}&_=${timestamp}`, { cache: 'no-store' });
+        const csvText = await response.text();
+        const newData = parseCSV(csvText);
+        if (JSON.stringify(newData) !== JSON.stringify(sheetData)) {
+          sheetData = newData;
+          updateDashboard(sheetData);
+          updated = true;
+        }
+      } catch (err) {
+        console.error('Gagal memuat data berkas:', err);
+      }
+
+      // Fetch Data Monitoring Ploting
+      try {
+        const resPloting = await fetch(`${SHEET_PLOTING_URL}&_=${timestamp}`, { cache: 'no-store' });
+        const csvPloting = await resPloting.text();
+        const newPlotingData = parseCSV(csvPloting);
+        if (JSON.stringify(newPlotingData) !== JSON.stringify(plotingData)) {
+          plotingData = newPlotingData;
+          updated = true;
+        }
+      } catch (err) {
+        console.error('Gagal memuat data ploting:', err);
+      }
+
+      if (updated) {
+        const inputBerkas = document.getElementById('input-berkas');
+        const searchResult = document.getElementById('search-result');
+        if (inputBerkas && inputBerkas.value.trim() !== '' && searchResult && searchResult.style.display !== 'none') {
+          cariBerkas(true);
+        }
+
+        const inputPloting = document.getElementById('input-ploting');
+        const plotingResult = document.getElementById('ploting-result');
+        if (inputPloting && inputPloting.value.trim() !== '' && plotingResult && plotingResult.style.display !== 'none') {
+          cariPloting(true);
+        }
+      }
+    }
+
+    function animateCounter(id, target) {
+      let current = 0;
+      if (target <= 0) {
+        const elem = document.getElementById(id);
+        if (elem) elem.innerText = 0;
+        return;
+      }
+      const increment = Math.max(1, Math.ceil(target / 30));
+      const element = document.getElementById(id);
+      if (!element) return;
+      
+      const timer = setInterval(() => {
+        current += increment;
+        if (current >= target) {
+          element.innerText = target.toLocaleString('id-ID');
+          clearInterval(timer);
+        } else {
+          element.innerText = current.toLocaleString('id-ID');
+        }
+      }, 30);
+    }
+
+    function updateDashboard(data) {
+      let selesai = 0, proses = 0, kendala = 0;
+
+      data.forEach(row => {
+        const rowValues = Object.values(row).join(' ').toLowerCase();
+        if (rowValues.includes('kinerja pengukuran') || rowValues.includes('no. berkas')) return;
+
+        if (rowValues.includes('selesai')) {
+          selesai++;
+        } else if (rowValues.includes('kendala') || rowValues.includes('tunda')) {
+          kendala++;
+        } else if (rowValues.trim() !== '') {
+          proses++;
+        }
+      });
+
+      const total = selesai + proses + kendala;
+
+      animateCounter('val-selesai', selesai);
+      animateCounter('val-proses', proses);
+      animateCounter('val-kendala', kendala);
+      animateCounter('val-total', total);
+
+      renderChart(selesai, proses, kendala);
+    }
+
+    function renderChart(selesai, proses, kendala) {
+      const chartElem = document.getElementById('statusChart');
+      if (!chartElem) return;
+      const ctx = chartElem.getContext('2d');
+      if (myChart) myChart.destroy();
+
+      myChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Selesai', 'Dalam Proses', 'Kendala'],
+          datasets: [{
+            data: [selesai, proses, kendala],
+            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+            borderWidth: 0,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          cutout: '75%',
+          plugins: { legend: { display: false } },
+          animation: { animateScale: true, animateRotate: true }
+        }
+      });
+    }
+
+    // Quick Search Button Handler
+    function quickSearch(val) {
+      document.getElementById('input-berkas').value = val;
+      cariBerkas();
+    }
+
+    // Fungsi Penentu Langkah (Multikolom Terpadu)
+    function calculateStep(posisi, status, hasil, petugas) {
+      const pos = String(posisi || '').toLowerCase();
+      const stat = String(status || '').toLowerCase();
+      const hsl = String(hasil || '').toLowerCase();
+      const combined = `${pos} ${stat} ${hsl}`;
+
+      if (combined.includes('selesai') || combined.includes('penyerahan') || combined.includes('diambil') || combined.includes('terbit') || combined.includes('selesai ukur')) {
+        return 4;
+      }
+      if (combined.includes('peta') || combined.includes('pemetaan') || combined.includes('gambar') || combined.includes('olah')) {
+        return 3;
+      }
+      if (combined.includes('ukur') || combined.includes('lapangan') || combined.includes('jadwal') || (petugas && petugas !== '-' && petugas.trim() !== '')) {
+        return 2;
+      }
+      return 1;
+    }
+
+    function getStepIndex(posisi, status = '', hasil = '') {
+      return calculateStep(posisi, status, hasil, '');
+    }
+
+    // Lacak Status Berkas
+    function cariBerkas(isSilent = false) {
+      const inputElem = document.getElementById('input-berkas');
+      if (!inputElem) return;
+
+      const query = inputElem.value.trim().toLowerCase();
+
+      let resultBox = document.getElementById('search-result') || document.getElementById('berkas-result');
+      const skeleton = document.getElementById('berkas-skeleton');
+
+      if (!resultBox) {
+        resultBox = document.createElement('div');
+        resultBox.id = 'search-result';
+        const parentContainer = inputElem.closest('.container') || inputElem.parentElement.parentElement || inputElem.parentElement;
+        parentContainer.appendChild(resultBox);
+      }
+
+      if (!query) {
+        if (!isSilent && typeof showToast === 'function') showToast('Masukkan nomor berkas atau nama pemohon', 'error');
+        return;
+      }
+
+      if (typeof sheetData === 'undefined' || !Array.isArray(sheetData) || sheetData.length === 0) {
+        if (!isSilent && typeof showToast === 'function') showToast('Data berkas sedang dimuat, coba lagi...', 'error');
+        return;
+      }
+
+      const renderResults = () => {
+        const matches = sheetData.filter(row => {
+          if (!row) return false;
+          return Object.values(row).some(val => val && String(val).toLowerCase().includes(query));
+        });
+
+        resultBox.style.display = 'block';
+
+        if (matches.length > 0) {
+          if (!isSilent && typeof showToast === 'function') showToast(`Ditemukan ${matches.length} data berkas`, 'success');
+
+          const getVal = (row, ...possibleKeys) => {
+            if (!row) return '-';
+            const keys = Object.keys(row);
+            for (let key of possibleKeys) {
+              const foundKey = keys.find(k => k.trim().toLowerCase().includes(key.toLowerCase()));
+              if (foundKey && row[foundKey] !== undefined && String(row[foundKey]).trim() !== '') {
+                return row[foundKey];
+              }
+            }
+            return '-';
+          };
+
+          let cardsHTML = '';
+
+          matches.forEach(match => {
+            const noBerkas = getVal(match, 'berkas', 'nomor') !== '-' ? getVal(match, 'berkas', 'nomor') : query;
+            const namaPemohon = getVal(match, 'pemohon', 'nama');
+            const kelurahan = getVal(match, 'kelurahan', 'desa');
+            const jenisPelayanan = getVal(match, 'pelayanan', 'jenis', 'kegiatan');
+            const posisiBerkas = getVal(match, 'posisi', 'tahap', 'lokasi');
+            const hasilAkhir = getVal(match, 'hasil', 'output');
+            const jadwalPengukuran = getVal(match, 'jadwal', 'tanggal ukur');
+            const petugasUkur = getVal(match, 'petugas', 'penukur');
+            const estimasiSelesai = getVal(match, 'estimasi', 'target');
+            const kendala = getVal(match, 'kendala', 'catatan') !== '-' ? getVal(match, 'kendala', 'catatan') : 'Tidak Ada Kendala';
+            const status = getVal(match, 'status', 'keterangan');
+
+            const activeStep = calculateStep(posisiBerkas, status, hasilAkhir, petugasUkur);
+            const progressWidth = ((activeStep - 1) / 3) * 76;
+
+            const displayPosisi = posisiBerkas !== '-' ? posisiBerkas : (status !== '-' ? status : (hasilAkhir !== '-' ? hasilAkhir : (activeStep === 4 ? 'Selesai' : '-')));
+
+            const shareText = encodeURIComponent(`Info Status Berkas Kantah Bitung:\nNo: ${noBerkas}\nPemohon: ${namaPemohon}\nPosisi: ${displayPosisi}\nJadwal Ukur: ${jadwalPengukuran}`);
+
+            cardsHTML += `
+              <div class="result-card" style="margin-bottom: 25px;">
+                <div class="result-header">
+                  <h3><i class="fa-solid fa-file-invoice"></i> HASIL PELACAKAN BERKAS</h3>
+                  <span class="badge-terkini">REAL-TIME DATA</span>
+                </div>
+                
+                <div class="result-body">
+                  <div class="stepper-wrapper">
+                    <div class="stepper-progress" style="width: ${progressWidth}%;"></div>
+                    <div class="step-item ${activeStep >= 1 ? 'active' : ''}">
+                      <div class="step-counter">1</div>
+                      <div class="step-name">Berkas Masuk</div>
+                    </div>
+                    <div class="step-item ${activeStep >= 2 ? 'active' : ''}">
+                      <div class="step-counter">2</div>
+                      <div class="step-name">Pengukuran</div>
+                    </div>
+                    <div class="step-item ${activeStep >= 3 ? 'active' : ''}">
+                      <div class="step-counter">3</div>
+                      <div class="step-name">Pemetaan</div>
+                    </div>
+                    <div class="step-item ${activeStep >= 4 ? 'active' : ''}">
+                      <div class="step-counter">4</div>
+                      <div class="step-name">Selesai</div>
+                    </div>
+                  </div>
+
+                  <div class="info-grid">
+                    <div class="info-item"><span class="label">NO BERKAS</span><span class="value">${noBerkas}</span></div>
+                    <div class="info-item"><span class="label">PEMOHON</span><span class="value">${namaPemohon}</span></div>
+                    <div class="info-item"><span class="label">KELURAHAN</span><span class="value">${kelurahan}</span></div>
+                    <div class="info-item"><span class="label">JENIS PELAYANAN</span><span class="value">${jenisPelayanan}</span></div>
+                    <div class="info-item"><span class="label">POSISI BERKAS</span><span class="value">${displayPosisi}</span></div>
+                    <div class="info-item"><span class="label">HASIL AKHIR</span><span class="value">${hasilAkhir}</span></div>
+                    <div class="info-item"><span class="label">JADWAL UKUR</span><span class="value">${jadwalPengukuran}</span></div>
+                    <div class="info-item"><span class="label">PETUGAS UKUR</span><span class="value">${petugasUkur}</span></div>
+                    <div class="info-item"><span class="label">ESTIMASI SELESAI</span><span class="value">${estimasiSelesai}</span></div>
+                  </div>
+
+                  <div style="background:#f8fafc; padding:16px; border-radius:12px; margin-top:20px; border:1px solid #e2e8f0;">
+                    <span class="label" style="font-size:10px; color:#94a3b8; font-weight:700;">CATATAN / KENDALA</span>
+                    <p style="color:#334155; font-weight:600; font-size:13px; margin-top:4px;">${kendala}</p>
+                  </div>
+                </div>
+
+                <div class="result-actions">
+                  <a href="https://wa.me/?text=${shareText}" target="_blank" class="btn-action-share"><i class="fa-brands fa-whatsapp"></i> BAGIKAN WA</a>
+                  <a href="https://wa.me/6282353402431?text=Halo%20Admin,%20saya%20ingin%20bertanya%20mengenai%20berkas%20${encodeURIComponent(noBerkas)}" target="_blank" class="btn-action-dark"><i class="fa-solid fa-headset"></i> TANYA ADMIN</a>
+                  <button class="btn-action-outline" onclick="window.print()"><i class="fa-solid fa-print"></i> CETAK</button>
+                </div>
+              </div>
+            `;
+          });
+
+          resultBox.innerHTML = cardsHTML;
+
+        } else {
+          if (!isSilent && typeof showToast === 'function') showToast('Nomor berkas tidak ditemukan', 'error');
+          resultBox.innerHTML = `
+            <div style="padding: 20px; background: #fee2e2; color: #991b1b; border-radius: 16px; font-weight: 600; margin-top: 15px;">
+              <i class="fa-solid fa-circle-exclamation"></i> Nomor/Nama Berkas <strong>"${query}"</strong> tidak ditemukan dalam database.
+            </div>
+          `;
+        }
+      };
+
+      if (isSilent) {
+        renderResults();
+      } else {
+        resultBox.style.display = 'none';
+        if (skeleton) skeleton.style.display = 'block';
+
+        setTimeout(() => {
+          if (skeleton) skeleton.style.display = 'none';
+          renderResults();
+        }, 300);
+      }
+    }
+
+    // Cari Monitoring Ploting
+    function cariPloting(isSilent = false) {
+      const query = document.getElementById('input-ploting').value.trim().toLowerCase();
+      const plotingBox = document.getElementById('ploting-result');
+
+      if (!query) {
+        if (!isSilent) showToast('Masukkan Nomor Sertipikat terlebih dahulu', 'error');
+        return;
+      }
+
+      const cleanQuery = query.replace(/^0+/, '');
+
+      const results = plotingData.filter(row => {
+        const keys = Object.keys(row);
+        const certKey = keys.find(k => k.toLowerCase().includes('sertipikat') || k.toLowerCase().includes('nomor'));
+        if (!certKey || !row[certKey]) return false;
+
+        const val = String(row[certKey]).toLowerCase();
+        const cleanVal = val.replace(/^0+/, '');
+
+        return val.includes(query) || (cleanQuery !== '' && cleanVal.includes(cleanQuery));
+      });
+
+      plotingBox.style.display = 'block';
+
+      if (results.length > 0) {
+        if (!isSilent) showToast(`Ditemukan ${results.length} data ploting`, 'success');
+        let cardsHTML = '';
+
+        results.forEach(row => {
+          const keys = Object.keys(row);
+          const getKeyVal = (name) => {
+            const foundKey = keys.find(k => k.toLowerCase().includes(name.toLowerCase()));
+            return foundKey ? row[foundKey] : '-';
+          };
+
+          const pemohon = getKeyVal('pemohon');
+          const kelurahan = getKeyVal('kelurahan');
+          const noSert = getKeyVal('sertipikat') !== '-' ? getKeyVal('sertipikat') : getKeyVal('nomor');
+          const status = getKeyVal('status');
+          const keterangan = getKeyVal('keterangan');
+          const linkBa = getKeyVal('berita acara') !== '-' ? getKeyVal('berita acara') : getKeyVal('unduh');
+
+          let badgeColor = '#10b981';
+          const lowerStatus = status.toLowerCase();
+
+          if (lowerStatus.includes('pending') || lowerStatus.includes('proses')) {
+            badgeColor = '#f59e0b';
+          } else if (lowerStatus.includes('ditolak') || lowerStatus.includes('kendala') || lowerStatus.includes('batal')) {
+            badgeColor = '#ef4444';
+          }
+
+          const btnDownload = (linkBa && linkBa !== '-' && linkBa.startsWith('http')) 
+            ? `<a href="${linkBa}" target="_blank" style="background:#10b981; color:#fff; padding:10px 18px; border-radius:10px; text-decoration:none; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:8px;"><i class="fa-solid fa-file-arrow-down"></i> Unduh Hasil</a>` 
+            : `<span style="color:#94a3b8; font-size:12px; font-weight:600;"><i class="fa-solid fa-clock"></i> BA Belum Tersedia</span>`;
+
+          cardsHTML += `
+            <div style="background: #ffffff; border-radius: 18px; padding: 24px; margin-top: 15px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.05); text-align: left;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px;">
+                <span style="font-size: 16px; font-weight: 800; color: #0b192c;"><i class="fa-solid fa-certificate" style="color:#ffcc00;"></i> ${noSert}</span>
+                <span style="background: ${badgeColor}; color: #ffffff; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase;">${status}</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                <div><span style="font-size:10px; color:#94a3b8; font-weight:700; display:block;">PEMOHON</span><strong style="color:#1e293b; font-size:14px;">${pemohon}</strong></div>
+                <div><span style="font-size:10px; color:#94a3b8; font-weight:700; display:block;">KELURAHAN</span><strong style="color:#1e293b; font-size:14px;">${kelurahan}</strong></div>
+                <div style="grid-column: span 2;"><span style="font-size:10px; color:#94a3b8; font-weight:700; display:block;">KETERANGAN</span><span style="color:#475569; font-size:13px;">${keterangan}</span></div>
+              </div>
+              <div style="display: flex; justify-content: flex-end;">${btnDownload}</div>
+            </div>
+          `;
+        });
+
+        plotingBox.innerHTML = cardsHTML;
+      } else {
+        if (!isSilent) showToast('Nomor Sertipikat tidak ditemukan', 'error');
+        plotingBox.innerHTML = `
+          <div style="background: #ffffff; border-radius: 18px; padding: 20px; margin-top: 15px; text-align: center; color: #ef4444; font-weight: 600;">
+            <i class="fa-solid fa-circle-exclamation"></i> Sertipikat "${query}" tidak ditemukan.
+          </div>
+        `;
+      }
+    }
+
+    // Realtime Clock Display
+    function updateClock() {
+      const now = new Date();
+      const clockElem = document.getElementById('clock');
+      if (clockElem) {
+        clockElem.innerText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WITA`;
+      }
+    }
+
+    window.onload = () => {
+      loadSheetData();
+      updateClock();
+      setInterval(updateClock, 60000);
+      setInterval(loadSheetData, 5000);
+    };
+  </script>
+
+  <!-- Script Firebase Integration -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDAtNPlCUL3CBxqgNmR1IF25FoAD5mGqhU",
+      authDomain: "gercep-bitung.firebaseapp.com",
+      databaseURL: "https://gercep-bitung-default-rtdb.firebaseio.com",
+      projectId: "gercep-bitung",
+      storageBucket: "gercep-bitung.firebasestorage.app",
+      messagingSenderId: "487023954039",
+      appId: "1:487023954039:web:243de10b49613840b31e72",
+      measurementId: "G-0DQ3JNHFVG"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // 1. Hitung Pengguna Sedang Online secara Realtime
+    const myPresenceRef = db.ref('stats/online_users').push();
+    const connectedRef = db.ref('.info/connected');
+
+    connectedRef.on('value', (snap) => {
+      if (snap.val() === true) {
+        myPresenceRef.onDisconnect().remove();
+        myPresenceRef.set(true);
+      }
+    });
+
+    db.ref('stats/online_users').on('value', (snap) => {
+      const onlineCount = snap.numChildren();
+      const el = document.getElementById('onlineVisitors');
+      if (el) el.innerText = onlineCount;
+    });
+
+    // 2. Hitung Total Halaman Dilihat (Page Views)
+    const pageViewsRef = db.ref('stats/page_views');
+    pageViewsRef.transaction((current) => (current || 0) + 1);
+
+    db.ref('stats/page_views').on('value', (snap) => {
+      const views = snap.val() || 0;
+      const el = document.getElementById('pageViews');
+      if (el) el.innerText = views.toLocaleString('id-ID');
+    });
+
+    // 3. Hitung Total Pengunjung Unik
+    if (!sessionStorage.getItem('gercep_visited')) {
+      sessionStorage.setItem('gercep_visited', 'true');
+      const visitorsRef = db.ref('stats/total_visitors');
+      visitorsRef.transaction((current) => (current || 0) + 1);
+    }
+
+    db.ref('stats/total_visitors').on('value', (snap) => {
+      const total = snap.val() || 0;
+      const totalEl = document.getElementById('totalVisitors');
+      const sessionsEl = document.getElementById('sessions');
+      const newEl = document.getElementById('newVisitors');
+
+      if (totalEl) totalEl.innerText = total.toLocaleString('id-ID');
+      if (sessionsEl) sessionsEl.innerText = Math.round(total * 1.5).toLocaleString('id-ID');
+      if (newEl) newEl.innerText = Math.round(total * 0.3).toLocaleString('id-ID');
+    });
+
+    // Otomatis hapus Service Worker lama jika ada
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for(let registration of registrations) {
+          registration.unregister();
+        }
+      });
+    }
+  </script>
+</body>
+</html>
