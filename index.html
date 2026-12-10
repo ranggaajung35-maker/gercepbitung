@@ -1,10 +1,11 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GERCEP KOTA BITUNG - Gerak Cepat Pengukuran</title>
-  
+
   <!-- Meta & Web App Configuration -->
   <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1480,6 +1481,81 @@
       .visitor-card { padding: 16px; min-height: 120px; }
       .visitor-card strong { font-size: 24px; }
     }
+
+    /* Perbaikan khusus tampilan HP pada kartu hasil Monitoring Ploting.
+       Aturan ini hanya aktif pada layar maksimal 600px; tampilan laptop/PC tetap. */
+    @media (max-width: 600px) {
+      #ploting-section .card-ploting-green {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 28px 14px;
+      }
+
+      #ploting-section #ploting-result {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+
+      /* Kartu putih hasil pencarian tetap berada di dalam kartu hijau. */
+      #ploting-section #ploting-result > div {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 18px 16px !important;
+      }
+
+      /* Nomor sertipikat dan status boleh turun baris jika ruang sempit. */
+      #ploting-section #ploting-result > div > div:first-child {
+        display: flex;
+        flex-wrap: wrap !important;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-width: 0;
+      }
+
+      #ploting-section #ploting-result > div > div:first-child > * {
+        max-width: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      /* Susun Pemohon, Kelurahan, dan Keterangan secara vertikal. */
+      #ploting-section #ploting-result > div > div:nth-child(2) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 14px !important;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+
+      /* Paksa setiap informasi tetap di dalam lebar kartu putih. */
+      #ploting-section #ploting-result > div > div:nth-child(2) > div {
+        grid-column: 1 / -1 !important;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      #ploting-section #ploting-result > div > div:nth-child(2) strong,
+      #ploting-section #ploting-result > div > div:nth-child(2) span {
+        display: block;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1555,7 +1631,7 @@
   <main class="page-view" id="bagan-section">
     <section class="flow-section">
       <div class="flow-container">
-        
+
         <!-- Diagram Alur -->
         <div class="flow-diagram-wrapper reveal active">
           <div class="flow-diagram-header">
@@ -1567,7 +1643,7 @@
 
         <!-- Dual Cards Grid -->
         <div class="dual-cards-grid reveal active" id="survei-section">
-          
+
           <!-- Card Survei Kinerja -->
           <div class="card-survey-yellow">
             <div>
@@ -1602,7 +1678,7 @@
   <main class="page-view" id="lacak">
     <section class="flow-section">
       <div class="flow-container">
-        
+
         <div class="search-card-floating reveal active">
           <h2><i class="fa-solid fa-magnifying-glass-location" style="color: var(--accent-yellow); margin-right: 8px;"></i> Lacak Status Berkas</h2>
           <p>Masukkan nomor berkas atau nama pemohon untuk melihat progress pengukuran terbaru Anda.</p>
@@ -1634,7 +1710,7 @@
   <main class="page-view" id="ploting-section">
     <section class="flow-section">
       <div class="flow-container">
-        
+
         <div class="card-ploting-green reveal active">
           <h2>Monitoring Ploting</h2>
           <p>Masukkan Nomor Sertipikat untuk memeriksa status ploting & mengunduh Berita Acara</p>
@@ -1655,7 +1731,7 @@
   <main class="page-view" id="dashboard">
     <section class="flow-section">
       <div class="flow-container">
-        
+
         <div class="dashboard-section reveal active">
           <div class="dashboard-header">
             <div class="dashboard-header-title">
@@ -1702,7 +1778,7 @@
   <main class="page-view" id="statistik">
     <section class="flow-section">
       <div class="flow-container">
-        
+
         <section class="visitor-statistics">
           <div class="visitor-header">
             <div class="visitor-title">
@@ -1799,7 +1875,7 @@
       const targetPage = document.getElementById(pageId);
       if (targetPage) {
         targetPage.classList.add('active-page');
-        
+
         // Triggers reveal & animation
         targetPage.querySelectorAll('.reveal, .scale-up').forEach(el => {
           el.classList.add('active');
@@ -1844,7 +1920,7 @@
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       toast.className = `toast ${type}`;
-      
+
       let icon = '<i class="fa-solid fa-circle-info"></i>';
       if (type === 'success') icon = '<i class="fa-solid fa-circle-check" style="color: #10b981;"></i>';
       if (type === 'error') icon = '<i class="fa-solid fa-circle-exclamation" style="color: #ef4444;"></i>';
@@ -1998,7 +2074,7 @@
       const increment = Math.max(1, Math.ceil(target / 30));
       const element = document.getElementById(id);
       if (!element) return;
-      
+
       const timer = setInterval(() => {
         current += increment;
         if (current >= target) {
@@ -2168,7 +2244,7 @@
                   <h3><i class="fa-solid fa-file-invoice"></i> HASIL PELACAKAN BERKAS</h3>
                   <span class="badge-terkini">REAL-TIME DATA</span>
                 </div>
-                
+
                 <div class="result-body">
                   <div class="stepper-wrapper">
                     <div class="stepper-progress" style="width: ${progressWidth}%;"></div>
